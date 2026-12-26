@@ -1,0 +1,174 @@
+/* Starts the page: launch screen, theme, pointer and drawing loop. */
+(site => {
+  'use strict';
+  const { theme, moon, weather } = site;
+  const $ = id => document.getElementById(id);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hero = $('hero');
+
+  const state = { weather: 'clear', time: 'sunset', place: null, temp: null, wind: .3, moon: moon.angle(new Date()), south: false, flash: 0, preview: false, searching: false };
+  const pointer = { x: .62, y: .55, sx: .62, sy: .55, vx: 0, vy: 0, active: 0, engaged: 0 };
+  const sky = site.createSky($('sky'), { instant: reduced, onLoad: () => { air.seed(); if (reduced) draw(0); } }), air = site.createAir($('air'), state, pointer);
+  let target = theme.resolve('clear', 'sunset');   // where the scene is heading
+  let now = structuredClone(target);               // what is on screen
+  let clock = 20;
+
+  function draw(dt) { sky.draw(clock, now, state, pointer); air.draw(clock, dt, now); }
+
+  function setScene(w, t) {
+    state.weather = w; state.time = t;
+    target = theme.resolve(w, t);
+    const root = document.documentElement.style, dark = !target.darkInk;
+    const deep = theme.css(theme.mix(target.sky[0], [.03, .03, .06], .45));
+    const colours = dark
+      ? { ink: '#fff4e6', 'ink-inverse': deep, paper: deep, 'paper-ink': '#f6efe6', accent: '#ffc07a' }
+      : { ink: '#0c2438', 'ink-inverse': '#f3f9fc', paper: '#f3f7f9', 'paper-ink': '#0c2438', accent: '#0b5f86' };
+    for (const k in colours) root.setProperty(`--${k}`, colours[k]);
+    hero.style.background = `linear-gradient(${target.sky.map(theme.css).join(',')})`;
+
+    const label = theme.label(w, t);
+    $('report-title').textContent = state.place ? `${label} in ${state.place}` : label;
+    $('temp').textContent = state.temp == null ? '' : `${Math.round(state.temp)}°`;
+    $('report-hint').textContent = [
+      !state.place && !state.preview && (state.searching ? 'Still looking for your location.' : 'We could not find your weather, so here is a sunset.'),
+      t === 'night' && `${moon.text(state.moon)}.`,
+      !reduced && theme.hint(w, t)
+    ].filter(Boolean).join(' ');
+    document.querySelectorAll('[data-shot]').forEach(i => { i.src = `assets/images/vault-${i.dataset.shot}-${dark ? 'dark' : 'light'}.webp`; });
+    sky.show(target.landImage);
+    air.seed();
+    if (reduced) { now = structuredClone(target); draw(0); }
+  }
+
+  function showRequests(last) {
+    $('log').replaceChildren(...[...weather.requests, last].map(row => {
+      const li = document.createElement('li');
+      li.append(...row.map(text => Object.assign(document.createElement('span'), { textContent: text })));
+      return li;
+    }));
+  }
+
+  function applyForecast(f) {
+    Object.assign(state, { place: f.place, temp: f.temp, wind: f.wind, south: f.south, moon: moon.angle(new Date()) });
+    setScene(f.weather, weather.timeOfDay(f.rise, f.set));
+    showRequests(['Theme chosen', 'in browser', `${state.weather}, ${state.time}`]);
+  }
+
+  /* ---------- Launch: the sun's progress follows the real requests ---------- */
+  const reveal = () => document.documentElement.classList.remove('launching');
+  function progress(p, text) {
+    $('arc-done').style.strokeDashoffset = 100 - p * 100;
+    $('arc-sun').style.transform = `rotate(${p * 180}deg)`;
+    $('launch-step').textContent = text;
+  }
+  async function launch() {
+    const beat = reduced ? 0 : 650;
+    try {
+      await wait(60);
+      progress(.2, 'Looking up your approximate city');
+      const [place] = await Promise.all([weather.locate(), wait(beat)]);
+      progress(.6, `Checking the weather in ${place.name}`);
+      const [f] = await Promise.all([weather.forecast(place), wait(beat)]);
+      progress(1, 'Painting your sky');
+      if (!precise) applyForecast(f);
+      await wait(beat);
+    } catch {
+      state.searching = false;
+      if (!precise) { setScene('clear', 'sunset'); showRequests(['Location or weather lookup', 'no result', 'Backup theme: clear, sunset']); }
+      progress(1, 'No weather found, so here is a sunset');
+      await wait(reduced ? 0 : 1100);
+    }
+    reveal();
+  }
+  $('skip').onclick = reveal;   // the lookup carries on and the sky changes when it is ready
+
+  let precise = false;
+  $('precise').onclick = () => {
+    const say = text => { $('precise').textContent = text; };
+    if (!navigator.geolocation) return say('Location is not available in this browser');
+    say('Waiting for permission');
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      try {
+        const f = await weather.forecast({ lat: coords.latitude, lon: coords.longitude, name: 'your area' });
+        precise = true; applyForecast(f); say('Using your exact location');
+      } catch { say('Weather is unavailable. Try again'); }
+    }, () => say('Location was not shared. Try again'), { timeout: 10000 });
+  };
+
+  /* ---------- Pointer ---------- */
+  function track(e) {
+    const r = hero.getBoundingClientRect();
+    pointer.x = (e.clientX - r.left) / r.width; pointer.y = 1 - (e.clientY - r.top) / r.height; pointer.engaged = 1;
+  }
+  hero.addEventListener('pointermove', track, { passive: true });
+  hero.addEventListener('pointerleave', () => { pointer.engaged = 0; });
+  hero.addEventListener('pointerdown', e => {
+    track(e);
+    if (reduced) return;
+    if (state.weather === 'storm' && state.flash < .15) state.flash = 1;
+    if (state.weather === 'clear' && state.time === 'night') air.shootingStar(pointer.x * hero.clientWidth, (1 - pointer.y) * hero.clientHeight);
+  }, { passive: true });
+
+  /* ---------- Fixed navigation ---------- */
+  const header = document.querySelector('header'), links = [...header.querySelectorAll('nav a')];
+  function navigation() {
+    header.classList.toggle('scrolled', scrollY > 24);
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    let current = null;
+    for (const a of links) if (document.querySelector(a.hash).getBoundingClientRect().top < innerHeight * .4) current = a;
+    if (atEnd) current = links.at(-1);
+    links.forEach(a => a === current ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  }
+  addEventListener('scroll', navigation, { passive: true });
+  navigation();
+
+  /* ---------- Drawing loop: runs only while the sky is on screen ---------- */
+  let last = 0, raf = 0, visible = true;
+  function frame(ms) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(.05, Math.max(0, (ms - last) / 1000)); last = ms; clock += dt;
+    const slow = 1 - Math.exp(-dt * 2.2), quick = 1 - Math.exp(-dt * 9);
+    for (const k of ['sunny', 'cover', 'fog', 'night', 'air', 'mist', 'rain', 'snow']) now[k] += (target[k] - now[k]) * slow;
+    for (const k of ['sun', 'disc', 'ground', 'open', 'land']) now[k] = theme.mix(now[k], target[k], slow);
+    for (const k of ['sky', 'cloud']) now[k] = now[k].map((c, i) => theme.mix(c, target[k][i], slow));
+    const { sx, sy } = pointer;
+    pointer.sx += (pointer.x - sx) * quick; pointer.sy += (pointer.y - sy) * quick;
+    if (dt) { pointer.vx = (pointer.sx - sx) * hero.clientWidth / dt; pointer.vy = (sy - pointer.sy) * hero.clientHeight / dt; }
+    pointer.active += (pointer.engaged - pointer.active) * slow;
+    state.flash *= Math.exp(-dt * 2.4);
+    draw(dt);
+  }
+  function play() {
+    const go = visible && !document.hidden && !reduced;
+    if (go && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    if (!go && raf) { cancelAnimationFrame(raf); raf = 0; }
+  }
+  function resize() {
+    sky.resize(hero.clientWidth, hero.clientHeight); air.resize(hero.clientWidth, hero.clientHeight);
+    target.sun = theme.discSpot(state.time);
+    if (reduced) { now.sun = target.sun; draw(0); }
+  }
+  new ResizeObserver(resize).observe(hero);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; play(); }).observe(hero);
+  document.addEventListener('visibilitychange', play);
+
+  /* ---------- Start ---------- */
+  site.createSystemMap({ box: $('nodes'), button: $('send'), text: $('map-text'), reduced });
+  resize();
+  const params = new URLSearchParams(location.search), previewSky = params.get('sky');
+  const recent = previewSky ? null : weather.saved();
+  if (Object.hasOwn(theme.WEATHER, previewSky ?? '')) {   // ?sky=rain&time=night, see README
+    state.preview = true; state.south = params.has('south');
+    if (params.has('moon')) state.moon = ((+params.get('moon') || 0) % 360 + 360) % 360;
+    setScene(previewSky, Object.hasOwn(theme.TIMES, params.get('time') ?? '') ? params.get('time') : 'sunset');
+    showRequests(['Preview link', 'no request', `${state.weather}, ${state.time}`]);
+    now = structuredClone(target); reveal();
+  } else if (recent) {
+    applyForecast(recent); now = structuredClone(target); reveal();
+  } else {
+    document.documentElement.classList.add('launching');
+    state.searching = true; setScene('clear', 'sunset'); launch();
+  }
+  play();
+})(window.site);

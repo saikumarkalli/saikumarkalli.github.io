@@ -1,57 +1,156 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sai Kumar Kalli | Full Stack .NET Engineer &amp; Azure Cloud Architect</title>
-  <meta name="description"
-    content="Sai Kumar Kalli is a Full Stack .NET Engineer & Azure Architect specializing in scalable cloud-native applications, AI integrations, and real-time enterprise systems.">
-
-  <!-- PRECONNECT FOR PERFORMANCE -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sai Kumar Kalli | Full Stack .NET and Azure Engineer</title>
+  <meta name="description" content="Sai Kumar Kalli is a full stack .NET and Azure engineer in Hyderabad, working across FinTech, healthcare and government. Creator of Warranty Vault for Android.">
+  <link rel="canonical" href="https://saikumarkalli.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://saikumarkalli.github.io/">
+  <meta property="og:title" content="Sai Kumar Kalli | Full Stack .NET and Azure Engineer">
+  <meta property="og:description" content="A portfolio that matches the weather where you are.">
+  <meta property="og:image" content="https://saikumarkalli.github.io/assets/images/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#2a1c49">
+  <link rel="icon" href="assets/images/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+  <script>
+    // Show the launch screen only on a first visit with scripts on, and never let it get stuck
+    (function (root) {
+      var recent = /[?&]sky=/.test(location.search);
+      try { recent = recent || Date.now() - JSON.parse(localStorage.getItem('forecast')).at < 18e5; } catch (e) {}
+      if (recent) return;
+      root.classList.add('launching');
+      setTimeout(function () { root.classList.remove('launching'); }, 9000);
+    })(document.documentElement);
+  </script>
+  <script defer src="js/moon.js"></script>
+  <script defer src="js/theme.js"></script>
+  <script defer src="js/sky.js"></script>
+  <script defer src="js/air.js"></script>
+  <script defer src="js/weather.js"></script>
+  <script defer src="js/system-map.js"></script>
+  <script defer src="js/main.js"></script>
 </head>
-
 <body>
 
-  <canvas id="c"></canvas>
+<header>
+  <a class="name" href="#hero">Sai Kumar Kalli</a>
+  <nav aria-label="Main">
+    <a href="#domains">Domains</a>
+    <a href="#app">App</a>
+    <a href="#skills">Skills</a>
+    <a href="#details">Details</a>
+  </nav>
+</header>
 
-  <nav id="nav"></nav>
-  <section id="hero"></section>
-  <section id="quote"></section>
-  <section id="backend"></section>
-  <section id="cloud"></section>
-  <section id="ai"></section>
-  <section id="swagger"></section>
-  <section id="domains"></section>
-  <section id="experience"></section>
-  <section id="projects"></section>
-  <section id="contact"></section>
-  <footer id="footer"></footer>
+<div id="hero">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <canvas id="air" aria-hidden="true"></canvas>
 
-  <!-- ══ VISITOR COUNTER WIDGET ══ -->
-  <div id="vc-widget">
-    <div class="vc-tab" id="vc-tab">
-      <span class="vc-icon">👁</span>
-      <span class="vc-label">Visitors</span>
-      <span class="vc-total" id="vc-total">—</span>
-    </div>
-    <div class="vc-body">
-      <div class="vc-inner">
-        <div class="vc-section-title">Monthly Visits · This Browser</div>
-        <div id="vc-months"></div>
-        <div class="vc-note">Stored locally · no external tracking</div>
-      </div>
+  <div class="intro ui">
+    <h1>Full stack .NET and Azure engineer</h1>
+    <p>I build systems that hold up in any weather.</p>
+    <div class="actions">
+      <a class="button main" href="assets/resume.pdf">Resume</a>
+      <a class="button" href="#details">Contact me</a>
     </div>
   </div>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
-</body>
+  <div class="current ui" aria-live="polite">
+    <div id="temp"></div>
+    <div>
+      <b id="report-title">Clear sunset</b>
+      <small id="report-hint"></small>
+      <button class="text-button needs-js" id="precise" type="button">Use my exact location</button>
+    </div>
+  </div>
 
+  <div id="launch" role="status">
+    <svg viewBox="0 0 400 210" aria-hidden="true">
+      <path d="M20 200 A180 180 0 0 1 380 200" fill="none" stroke="#fff4e6" stroke-opacity=".3" stroke-width="2"/>
+      <path id="arc-done" d="M20 200 A180 180 0 0 1 380 200" fill="none" stroke="#ffd9a0" stroke-width="3" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100"/>
+      <g id="arc-sun"><circle cx="20" cy="200" r="24" fill="#ffc07a" opacity=".3"/><circle cx="20" cy="200" r="13" fill="#ffe3b3"/></g>
+    </svg>
+    <p class="launch-title">Finding your sky</p>
+    <p id="launch-step">Looking up your approximate city</p>
+    <button class="button" id="skip" type="button">Skip</button>
+  </div>
+</div>
+
+<main>
+  <section id="domains">
+    <h2>Domains I work in</h2>
+    <dl>
+      <dt>FinTech<span>Since April 2024</span></dt><dd>Compliance workflows, audit trails and financial data APIs</dd>
+      <dt>Healthcare<span>2021 to 2024</span></dt><dd>Real-time updates, scheduling and compliance rules</dd>
+      <dt>Government<span>2021 to 2024</span></dt><dd>Data entry, reporting and SQL-heavy systems</dd>
+    </dl>
+    <p class="after">Currently at Ascendion. Before that, People Tech Group.</p>
+  </section>
+
+  <section id="app">
+    <div class="app">
+      <div>
+        <div class="app-name"><img src="assets/images/vault-icon.webp" alt="" width="64" height="64"><h2>Warranty Vault</h2></div>
+        <p>My own Android app. It keeps warranties and bills on your phone and reminds you before they expire.</p>
+        <ul>
+          <li>No internet permission, so bills cannot be uploaded</li>
+          <li>No account, ads or analytics</li>
+          <li>Built with Kotlin, Jetpack Compose and Room</li>
+        </ul>
+        <a class="solid" href="https://play.google.com/store/apps/details?id=io.github.saikumarkalli.warrantyvault" target="_blank" rel="noopener">View on Google Play</a>
+      </div>
+      <div class="phones">
+        <img data-shot="home" src="assets/images/vault-home-dark.webp" width="540" height="960" loading="lazy" alt="Home screen listing products whose warranties need attention">
+        <img data-shot="detail" src="assets/images/vault-detail-dark.webp" width="540" height="960" loading="lazy" alt="Product screen showing 12 days left on a TV warranty">
+      </div>
+    </div>
+
+    <div class="map needs-js">
+      <div class="map-side">
+        <h3>What happens when you save a product</h3>
+        <p id="map-text" aria-live="polite"></p>
+        <button class="solid" id="send" type="button">Save a product</button>
+      </div>
+      <div class="nodes" id="nodes"></div>
+    </div>
+  </section>
+
+  <section id="skills">
+    <h2>Skills</h2>
+    <dl>
+      <dt>Backend</dt><dd>C#, .NET, REST APIs, SignalR, microservices, Clean Architecture</dd>
+      <dt>Azure</dt><dd>App Services, Functions, Service Bus, Blob Storage, Key Vault, Entra ID</dd>
+      <dt>Data</dt><dd>SQL Server, EF Core, Cosmos DB, Redis</dd>
+      <dt>Frontend</dt><dd>Angular, TypeScript</dd>
+      <dt>Android</dt><dd>Kotlin, Jetpack Compose</dd>
+      <dt>Quality</dt><dd>NUnit, Moq, SonarQube, Azure DevOps pipelines</dd>
+    </dl>
+  </section>
+
+  <section id="details">
+    <h2>My details</h2>
+    <dl>
+      <dt>Based in</dt><dd>Hyderabad, India</dd>
+      <dt>Open to</dt><dd>Full-time roles, remote or with relocation</dd>
+      <dt>Email</dt><dd><a href="mailto:kallileelasaikumar@gmail.com">kallileelasaikumar@gmail.com</a></dd>
+      <dt>LinkedIn</dt><dd><a href="https://linkedin.com/in/saikumarkalli" target="_blank" rel="noopener">linkedin.com/in/saikumarkalli</a></dd>
+      <dt>GitHub</dt><dd><a href="https://github.com/saikumarkalli" target="_blank" rel="noopener">github.com/saikumarkalli</a></dd>
+    </dl>
+  </section>
+</main>
+
+<footer>
+  <details class="needs-js">
+    <summary>How this page knows your weather</summary>
+    <p>Your browser asks GeoJS for an approximate city based on your IP address, then asks Open-Meteo for the weather there. The result stays in your browser and is reused for 30 minutes. These are the requests from this visit.</p>
+    <ul id="log"></ul>
+  </details>
+  <noscript><p>Turn on JavaScript to see the sky match your weather.</p></noscript>
+</footer>
+
+</body>
 </html>
