@@ -1,41 +1,84 @@
-# Premium Developer Portfolio
+# saikumarkalli.github.io
 
-A high-end, SaaS-style portfolio designed for Full Stack .NET Engineers and Cloud Architects. This portfolio leverages modern web design patterns, glassmorphism, glowing micro-animations, and a highly optimized static architecture to deliver a "wow" factor.
+Personal portfolio of Sai Kumar Kalli. The page works like a weather app: its sky matches the visitor's real weather,
+time of day and moon phase, over a mountain lake that reacts to the pointer.
 
-## Architecture
+Plain HTML, CSS and JavaScript on GitHub Pages. No framework, no build step, no dependencies.
 
-This portfolio has been intentionally structured for **maximum performance and ease of maintenance** without relying on heavy frontend frameworks.
+To run it, start a small web server in this folder and open http://localhost:5500:
 
-- **`index.html`**: The main shell and layout structure.
-- **`styles.css`**: All styling, design tokens, and CSS animations.
-- **`app.js`**: Core logic for intersection observers, canvas animations, and Swagger UI rendering.
-- **`data.js`**: A centralized configuration file containing constant values, API endpoints, and typewriter phrases.
-- **`assets/`**: Directory containing static assets like the `resume.pdf`.
+```
+python -m http.server 5500 --bind 127.0.0.1
+```
 
-## How to Update Content
+Opening `index.html` directly also works, but shows the simpler backup picture instead of the moving water and light.
 
-You do not need to hunt through thousands of lines of HTML to update your details. 
-The most dynamic content (like typewriter phrases and the Swagger API mock data) has been extracted to `data.js`.
+## Structure
 
-To update your API endpoints or typewriter roles:
-1. Open `data.js`.
-2. Modify the `phrases` array or the `ENDPOINTS` array.
-3. Save the file. The changes will automatically reflect on the website.
+```
+index.html            All page text
+404.html              Page not found
+css/site.css          Layout and default (sunset) colours
+js/
+  main.js             Startup, launch screen, pointer, drawing loop
+  weather.js          Finds city and weather, saves them for 30 minutes
+  theme.js            Weather and time to colours, labels and scene settings
+  moon.js             Moon phase calculation
+  sky.js              WebGL view: landscape, sun, moon, clouds, water, fog
+  air.js              Rain, snow, stars, birds and pointer effects
+  system-map.js       Interactive Warranty Vault map
+assets/
+  resume.pdf          Keep this name; the page links to it
+  images/  fonts/
+tools/resume/         LaTeX source of the public resume
+tools/landscape/      Makes the landscape images (not used by the page)
+```
 
-*Note: For the static text blocks in the Hero or Experience sections, you can update them directly within the clearly demarcated sections of `index.html`.*
+## Common changes
 
-## Modifying the Resume
+- **Text:** edit `index.html`.
+- **Resume:** edit `tools/resume/resume.tex`, build it with any LaTeX program (for example `tectonic resume.tex`), and
+  copy the PDF to `assets/resume.pdf`. Leave out client names, project names and phone number, because it is public.
+- **Colours of a sky:** edit `TIMES` and `WEATHER` in `js/theme.js`.
 
-To update the resume download file:
-1. Replace the placeholder `resume.pdf` located in the `assets/` folder with your actual PDF.
-2. Ensure the filename remains `resume.pdf`, or update the `href` paths in `index.html` accordingly.
+## Preview any sky
 
-## Future Upgrades & Roadmap
+Add these to the address:
 
-To evolve this portfolio into a fully-fledged product website, the following upgrades are planned:
+| Setting | Values |
+|---|---|
+| `sky` | `clear`, `cloudy`, `rain`, `storm`, `snow`, `fog` |
+| `time` | `dawn`, `day`, `sunset`, `night` |
+| `moon` | `0` new, `90` first quarter, `180` full, `270` last quarter |
+| `south` | present: moon as seen south of the equator |
 
-1. **Next.js / React Migration**: Transition the current static setup to a Next.js framework for improved component reusability, static site generation (SSG), and routing.
-2. **Headless CMS Integration**: Connect the portfolio to a headless CMS (like Sanity or Contentful) so that adding new projects and blog posts can be done via a dashboard rather than code edits.
-3. **Interactive Blog**: Add an MDX-powered technical blog section to showcase deep-dive technical content and tutorials.
-4. **Dark/Light Mode Toggle**: Implement a robust theme switcher using CSS variables and local storage.
-5. **Analytics Integration**: Replace the current local-storage visitor counter with privacy-focused analytics (e.g., Plausible or Vercel Analytics).
+Example: `index.html?sky=clear&time=night&moon=180`
+
+## Change the landscape
+
+The mountains, forest, waterfall and lake are rendered offline, once per light condition. Edit `ground()` or `LIGHTS` in
+`tools/landscape/render.mjs`, then run (needs Node and Python with Pillow, about two minutes):
+
+```
+node tools/landscape/render.mjs raw 4096
+python tools/landscape/pack.py raw 4096 assets/images/landscape
+```
+
+Use a width of 1440 for quick tries, and delete `raw` afterwards.
+
+## Slow devices
+
+- **Slow graphics:** the page measures its speed once the landscape has loaded. Below 40 frames per second it lowers the
+  sky detail, and finally draws a still sky. Rain, snow and birds keep moving. The result is kept until the tab closes.
+  While scrolling, such devices fade the sky instead of blurring it.
+- **No WebGL:** a picture from `assets/images/landscape/backup/` is shown over a plain sky, without the moon.
+- **Reduced motion:** visitors who ask their device for less motion get a still scene.
+
+## How the weather works
+
+1. GeoJS estimates the city from the visitor's IP address.
+2. Open-Meteo returns the weather, sunrise and sunset there.
+3. If either fails, the page stays on a clear sunset.
+
+Exact location is used only when the visitor asks for it. The font is Bricolage Grotesque, under the
+[Open Font License](assets/fonts/OFL.txt).
