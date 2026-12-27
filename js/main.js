@@ -9,13 +9,22 @@
 
   const state = { weather: 'clear', time: 'sunset', place: null, temp: null, wind: .3, moon: moon.angle(new Date()), south: false, flash: 0, preview: false, searching: false };
   const pointer = { x: .62, y: .55, sx: .62, sy: .55, vx: 0, vy: 0, active: 0, engaged: 0 };
-  const sky = site.createSky($('sky'), { instant: reduced, onLoad: () => { air.seed(); if (reduced) draw(0); } }), air = site.createAir($('air'), state, pointer);
+  const sky = site.createSky($('sky'), { instant: reduced, onLoad: () => { air.seed(); dirty = ready = true; since = 0; if (reduced) draw(0); } }), air = site.createAir($('air'), state, pointer);
   let target = theme.resolve('clear', 'sunset');   // where the scene is heading
   let now = structuredClone(target);               // what is on screen
-  let clock = 20;
+  let clock = 20, still = false, dirty = true;     // still: the sky is redrawn only when it changes
+  let ready = false, since = 0;                    // speed is measured once the landscape has loaded
 
-  function draw(dt) { sky.draw(clock, now, state, pointer); air.draw(clock, dt, now); }
+  function draw(dt) {
+    if (!still || dirty) sky.draw(clock, now, state, still ? { ...pointer, active: 0 } : pointer);
+    dirty = false;
+    air.draw(clock, dt, now);
+  }
 
+  function backdrop() {   // seen while the sky loads, and all the time without WebGL
+    const [x, y] = target.sun, sun = !sky.live() && target.sunny > .5 && !target.night;
+    hero.style.background = `${sun ? `radial-gradient(circle at ${x * 100}% ${(1 - y) * 100}%, ${theme.css(target.disc)} 2rem, transparent 2.1rem),` : ''} linear-gradient(${target.sky.map(theme.css).join(',')})`;
+  }
   function setScene(w, t) {
     state.weather = w; state.time = t;
     target = theme.resolve(w, t);
@@ -25,7 +34,7 @@
       ? { ink: '#fff4e6', 'ink-inverse': deep, paper: deep, 'paper-ink': '#f6efe6', accent: '#ffc07a' }
       : { ink: '#0c2438', 'ink-inverse': '#f3f9fc', paper: '#f3f7f9', 'paper-ink': '#0c2438', accent: '#0b5f86' };
     for (const k in colours) root.setProperty(`--${k}`, colours[k]);
-    hero.style.background = `linear-gradient(${target.sky.map(theme.css).join(',')})`;
+    backdrop();
 
     const label = theme.label(w, t);
     $('report-title').textContent = state.place ? `${label} in ${state.place}` : label;
@@ -36,7 +45,8 @@
       !reduced && theme.hint(w, t)
     ].filter(Boolean).join(' ');
     document.querySelectorAll('[data-shot]').forEach(i => { i.src = `assets/images/vault-${i.dataset.shot}-${dark ? 'dark' : 'light'}.webp`; });
-    sky.show(target.landImage);
+    sky.show(target);
+    dirty = true; if (still) now = structuredClone(target);
     air.seed();
     if (reduced) { now = structuredClone(target); draw(0); }
   }
@@ -125,8 +135,34 @@
 
   /* ---------- Drawing loop: runs only while the sky is on screen ---------- */
   let last = 0, raf = 0, visible = true;
+
+  /* Automatic quality: measure real speed, and simplify the sky on slow devices.
+     The last step is a still sky, with rain, snow and birds still moving. */
+  const LEVELS = [1.25, .8, .55, 'still'];
+  let level = 0, frames = 0, before = 0, settled = false;
+  function setLevel(next) {
+    level = next; still = LEVELS[next] === 'still';
+    if (still) { sky.settle(); now = structuredClone(target); }
+    sky.setScale(still ? 1 : LEVELS[next]);
+    sky.resize(hero.clientWidth, hero.clientHeight); dirty = true;
+    try { sessionStorage.setItem('quality', next); } catch { /* measure again next time */ }
+  }
+  function measure(ms, gap) {
+    if (settled || !ready || !sky.live()) return;
+    if (gap > 400 || !since) { since = ms + 700; frames = 0; return; }   // just started or came back
+    if (ms < since) return;
+    frames++;
+    if (ms - since < 1500) return;
+    const fps = frames * 1000 / (ms - since);
+    if (level && fps < before * 1.1 && before >= 24) { setLevel(level - 1); settled = true; }   // screen is capped, not slow
+    else if (fps < 40 && level < LEVELS.length - 1) { before = fps; setLevel(fps < 14 ? LEVELS.length - 1 : level + 1); }
+    else settled = true;
+    since = 0;
+  }
+
   function frame(ms) {
     raf = requestAnimationFrame(frame);
+    measure(ms, ms - last);
     const dt = Math.min(.05, Math.max(0, (ms - last) / 1000)); last = ms; clock += dt;
     const slow = 1 - Math.exp(-dt * 2.2), quick = 1 - Math.exp(-dt * 9);
     for (const k of ['sunny', 'cover', 'fog', 'night', 'air', 'mist', 'rain', 'snow']) now[k] += (target[k] - now[k]) * slow;
@@ -141,12 +177,14 @@
   }
   function play() {
     const go = visible && !document.hidden && !reduced;
-    if (go && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    if (go && !raf) { last = performance.now(); since = 0; raf = requestAnimationFrame(frame); }
     if (!go && raf) { cancelAnimationFrame(raf); raf = 0; }
   }
   function resize() {
     sky.resize(hero.clientWidth, hero.clientHeight); air.resize(hero.clientWidth, hero.clientHeight);
-    target.sun = theme.discSpot(state.time);
+    target.sun = theme.discSpot(state.time); dirty = true;
+    if (!sky.live()) backdrop();
+    if (still) now.sun = target.sun;
     if (reduced) { now.sun = target.sun; draw(0); }
   }
   new ResizeObserver(resize).observe(hero);
@@ -154,7 +192,8 @@
   document.addEventListener('visibilitychange', play);
 
   /* ---------- Start ---------- */
-  site.createSystemMap({ box: $('nodes'), button: $('send'), text: $('map-text'), reduced });
+  site.createSystemMap?.({ box: $('nodes'), button: $('send'), text: $('map-text'), reduced });
+  try { const known = +sessionStorage.getItem('quality'); if (known > 0 && known < LEVELS.length) { setLevel(known); settled = true; } } catch { /* start at full quality */ }
   resize();
   const params = new URLSearchParams(location.search), previewSky = params.get('sky');
   const recent = previewSky ? null : weather.saved();

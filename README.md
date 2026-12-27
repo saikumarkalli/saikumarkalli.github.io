@@ -11,7 +11,7 @@ To run it, start a small web server in this folder and open http://localhost:550
 python -m http.server 5500 --bind 127.0.0.1
 ```
 
-Opening `index.html` directly also works, but browsers then block the landscape images.
+Opening `index.html` directly also works, but shows the simpler backup picture instead of the moving water and light.
 
 ## Structure
 
@@ -54,7 +54,7 @@ Example: `index.html?sky=clear&time=night&moon=180`
 
 ## Change the landscape
 
-The mountains, forest and lake are rendered offline, once per light condition. Edit `ground()` or `LIGHTS` in
+The mountains, forest, waterfall and lake are rendered offline, once per light condition. Edit `ground()` or `LIGHTS` in
 `tools/landscape/render.mjs`, then run (needs Node and Python with Pillow, about two minutes):
 
 ```
@@ -63,6 +63,13 @@ python tools/landscape/pack.py raw 4096 assets/images/landscape
 ```
 
 Use a width of 1440 for quick tries, and delete `raw` afterwards.
+
+## Slow devices
+
+- **Slow graphics:** the page measures its speed once the landscape has loaded. Below 40 frames per second it lowers the
+  sky detail, and finally draws a still sky. Rain, snow and birds keep moving. The result is kept until the tab closes.
+- **No WebGL:** a picture from `assets/images/landscape/backup/` is shown over a plain sky, without the moon.
+- **Reduced motion:** visitors who ask their device for less motion get a still scene.
 
 ## How the weather works
 

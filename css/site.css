@@ -43,6 +43,7 @@ html:not(.launching) #launch { opacity: 0; visibility: hidden; }
   transition: color 1.4s;
 }
 #hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#picture { position: absolute; max-width: none; pointer-events: none; }
 #hero > .ui { position: relative; }
 .ui { transition: opacity .9s .15s, transform .9s .15s cubic-bezier(.2, .7, .2, 1); }
 .launching .ui { opacity: 0; transform: translateY(18px); visibility: hidden; }
@@ -50,15 +51,20 @@ html:not(.launching) #launch { opacity: 0; visibility: hidden; }
 /* Fixed navigation: clear over the sky, solid once the page scrolls */
 header {
   position: fixed; inset: 0 0 auto; z-index: 10;
-  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
-  padding: 1rem var(--edge); color: var(--ink);
+  display: flex; align-items: center; gap: .5rem 1.6rem;
+  padding: .7rem var(--edge); color: var(--ink);
   transition: background-color .35s, color .35s;
 }
 header.scrolled { background: var(--paper); color: var(--paper-ink); box-shadow: 0 1px 0 color-mix(in srgb, var(--paper-ink) 18%, transparent); }
 header a { padding: .25rem 0; text-decoration-color: transparent; text-underline-offset: .35em; text-decoration-thickness: 2px; }
 header a:hover, header [aria-current] { text-decoration-color: currentColor; }
 .name { font-weight: 700; font-size: 1.15rem; letter-spacing: -.01em; white-space: nowrap; }
-header nav { display: flex; gap: 1.6rem; }
+header nav { display: flex; gap: 1.6rem; margin-left: auto; }
+.icon { width: 1.3rem; height: 1.3rem; fill: currentColor; flex: none; }
+.social { display: flex; margin-right: -.7rem; }
+.social a { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; transition: background .2s; }
+.social a:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+dd a:has(.icon) { display: inline-flex; align-items: center; gap: .6rem; }
 .launching header { visibility: hidden; }
 
 .intro { margin: clamp(1.5rem, 7vh, 5rem) 0 2.5rem; max-width: 40rem; }
@@ -166,9 +172,10 @@ footer p { max-width: 68ch; margin: 1rem 0; }
 }
 @media (max-width: 600px) {
   :root { --edge: 1.1rem; }
-  header { padding-block: .8rem; }
+  header { flex-wrap: wrap; row-gap: 0; padding-block: .3rem .5rem; }
+  .social { order: 1; margin-left: auto; }
   .name { font-size: 1rem; }
-  header nav { gap: .85rem; font-size: .92rem; }
+  header nav { order: 2; width: 100%; margin: 0; gap: 1.4rem; font-size: .95rem; }
   dl, #log li { grid-template-columns: minmax(0, 1fr); }
   dt { padding-bottom: 0; }
   dd { border: 0; padding-top: .2rem; }

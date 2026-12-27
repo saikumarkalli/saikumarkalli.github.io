@@ -10,8 +10,8 @@
   float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
     return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
   float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a*n(p); p = p*2.03 + 17.; a *= .5; } return v; }
-  uniform sampler2D landA, landB, masks;
-  uniform vec4 rect; uniform vec3 landTint; uniform float blend, land, air, mist, rain, snow;
+  uniform sampler2D landA, landB, masks, falls;
+  uniform vec2 fallBase; uniform vec4 rect; uniform vec3 landTint; uniform float blend, land, air, mist, rain, snow;
   // Layers stacked in one image: 0 land, 1 water, 2 distance, 3 where snow settles
   float layer(vec2 q, float i){ return texture2D(masks, vec2(q.x, (3. - i + clamp(q.y, .002, .998)) / 4.)).r; }
 
@@ -31,7 +31,7 @@
     vec2 wave = vec2(0);
     if (water > .5) {
       float far = .03 / (.28 - g.y + .004);              // rows bunch up towards the far shore
-      float rough = .5 + wind + rain * 1.2 + near * 1.5;
+      float rough = .5 + wind + rain * 1.2 + near * 1.5 + 2.5 * exp(-pow((g.x - fallBase.x) / .035, 2.)) * smoothstep(.45, 0., depth);
       vec2 w = vec2(g.x * 26. * (1. + far), far * 34.);
       wave = vec2(n(w + vec2(t * .5, t * 1.1)) - .5, n(w * 1.7 + vec2(-t * .7, t * 1.6)) - .5) * vec2(.010, .022) * rough * depth;
       if (layer(g + wave, 1.) > .9) g += wave;
@@ -85,11 +85,21 @@
       k *= 1. - rain * .16;
       k += bolt * (.25 + k);
       vec3 haze = mix(s2, s1, .30);
+      // Waterfall: streaks run down the rock, and up in the reflection
+      float fall = texture2D(falls, g).r, down = water > .5 ? -g.y : g.y;
+      if (fall > .02) {
+        float streak = .6 * n(vec2(g.x * 620., down * 42. + t * 4.6)) + .4 * n(vec2(g.x * 1100., down * 120. + t * 9.));
+        k *= mix(1., .58 + .95 * streak, fall);
+      }
       k = mix(k, haze, 1. - exp(-dist * 16. * air));
       // Mist lies low over the lake and in the valleys
       float bank = smoothstep(.56, .26, water > .5 ? .56 - g.y : g.y) * smoothstep(.10, .34, dist);
       float puff = fbm(vec2(g.x * 5. - drift * 3., g.y * 13. + t * .012));
       k = mix(k, haze, clamp(mist * bank * smoothstep(.30, .72, puff) * 1.25, 0., .92) * (1. - near * .8));
+      // Spray drifting up from the foot of the waterfall
+      vec2 spray = (g - fallBase) * vec2(2.4, 1.); spray.y = abs(spray.y) * (water > .5 ? 1.8 : .75);
+      float puffs = fbm(vec2(g.x * 44. - t * .12, down * 30. - t * .5));
+      k = mix(k, mix(haze, vec3(dot(k, vec3(.33))) + .25 * s2, .35), clamp(exp(-dot(spray, spray) / .0022) * puffs * 1.7, 0., .85) * land);
       col = mix(col, k, cover0);
     }
     if (water > .5) {
@@ -130,16 +140,16 @@
       gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
       loc = {};
       for (const k of ['res', 'mouse', 'sun', 't', 'active', 'cover', 'fog', 'night', 'sunny', 'flash', 'wind', 'moon', 'lit', 'south', 's0', 's1', 's2', 'c0', 'c1', 'disc', 'open',
-        'landA', 'landB', 'masks', 'rect', 'landTint', 'blend', 'land', 'air', 'mist', 'rain', 'snow'])
+        'landA', 'landB', 'masks', 'falls', 'fallBase', 'rect', 'landTint', 'blend', 'land', 'air', 'mist', 'rain', 'snow'])
         loc[k] = gl.getUniformLocation(prog, k);
     }
     try { if (gl) setupGL(); } catch (e) { console.warn('Sky shader unavailable, using the CSS gradient.', e); loc = null; }
     if (!loc) canvas.hidden = true;
-    canvas.addEventListener('webglcontextlost', () => { loc = null; canvas.hidden = true; });
+    canvas.addEventListener('webglcontextlost', () => { loc = null; canvas.hidden = true; if (last) showPicture(last); });
 
     /* Landscape images load on demand. A new one fades in over the one before. */
     const textures = {}, slots = { a: null, b: null, blend: 0, land: 0 };
-    let wanted = null, masks = null, lastT = 0;
+    let wanted = null, masks = null, falls = null, fallBase = [0, 0], lastT = 0, scale = 1.25, picture = null, last = null;
     async function load(name) {
       const image = new Image();
       image.src = `assets/images/landscape/${name}.webp`;
@@ -154,30 +164,64 @@
     }
     const once = name => textures[name] ??= load(name);
     // Height of the ridge at each column, so stars stay behind the mountains
-    function readSkyline(image) {
+    function readSkyline(image, rows, channel) {
       const w = 256, h = 107, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d');
-      x.drawImage(image, 0, 0, image.width, image.height / 4, 0, 0, w, h);
+      x.drawImage(image, 0, 0, image.naturalWidth, rows, 0, 0, w, h);
       const d = x.getImageData(0, 0, w, h).data;
-      site.skyline = Array.from({ length: w }, (_, i) => { let j = 0; while (j < h && d[(j * w + i) * 4] < 60) j++; return 1 - j / h; });
+      site.skyline = Array.from({ length: w }, (_, i) => { let j = 0; while (j < h && d[(j * w + i) * 4 + channel] < 60) j++; return 1 - j / h; });
     }
-    async function show(name) {
-      if (!loc || name === wanted) return;
+    // Foot of the waterfall: the middle of its lowest rows above the lake
+    function findFallBase(image) {
+      const w = 512, h = 213, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d');
+      x.drawImage(image, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      for (let j = Math.floor(h * .725); j > 0; j--) {
+        let sum = 0, at = 0;
+        for (let i = 0; i < w; i++) { const v = d[(j * w + i) * 4]; if (v > 60) { sum += v; at += v * i; } }
+        if (sum > 250) return [at / sum / w, 1 - j / h];
+      }
+      return [0, 0];
+    }
+    // Without WebGL, or when a file opened directly blocks the textures, use a ready-made picture
+    function showPicture({ landImage, land, air, fog }) {
+      if (!picture) {
+        picture = Object.assign(document.createElement('img'), { id: 'picture', alt: '' });
+        picture.onload = () => {
+          try { readSkyline(picture, picture.naturalHeight, 3); } catch { site.skyline = Array(256).fill(.9); }   // pixels are unreadable in a file opened directly
+          onLoad();
+        };
+        canvas.after(picture);
+      }
+      const r = site.theme.landRect(), light = land.reduce((a, b) => a + b) / 3;
+      picture.style.opacity = Math.max(.25, Math.exp(-3.5 * air) * (1 - .5 * fog));   // haze: the sky colour shows through
+      Object.assign(picture.style, { left: `${r.x * 100}%`, bottom: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%`, filter: `brightness(${light.toFixed(2)})` });
+      const src = `assets/images/landscape/backup/${landImage}.webp`;
+      if (picture.getAttribute('src') !== src) picture.src = src;
+    }
+    async function show(scene) {
+      const name = scene.landImage; last = scene;
+      if (!loc || picture) return showPicture(scene);
+      if (name === wanted) return;
       wanted = name;
       try {
-        const [next, mask] = await Promise.all([once(name), once('masks')]);
-        if (!masks) { masks = mask.texture; readSkyline(mask.image); }
+        const [next, mask, fall] = await Promise.all([once(name), once('masks'), once('falls')]);
+        if (!masks) { masks = mask.texture; falls = fall.texture; readSkyline(mask.image, mask.image.naturalHeight / 4, 0); fallBase = findFallBase(fall.image); }
         if (name !== wanted) return;
         if (!slots.a || instant) Object.assign(slots, { a: next.texture, b: next.texture, blend: 0, land: instant ? 1 : slots.land });
         else Object.assign(slots, { a: slots.blend > .5 ? slots.b : slots.a, b: next.texture, blend: 0 });
         onLoad();
-      } catch (e) { console.warn('Landscape unavailable. Open the page through a web server.', e); }
+      } catch { if (name === wanted) showPicture(scene); }
     }
 
     return {
       show,
+      live: () => !!loc,
+      setScale(value) { scale = value; },
+      settle() { instant = true; if (slots.b) Object.assign(slots, { a: slots.b, blend: 0, land: 1 }); },   // no more fades
       resize(w, h) {
-        const scale = Math.min(devicePixelRatio || 1, 1.25);
-        canvas.width = w * scale; canvas.height = h * scale;
+        const s = Math.min(devicePixelRatio || 1, scale);
+        canvas.width = w * s; canvas.height = h * s;
+        if (picture) showPicture(last);
         if (loc) gl.viewport(0, 0, canvas.width, canvas.height);
       },
       draw(t, scene, state, pointer) {
@@ -194,9 +238,10 @@
         if (slots.a) slots.land = Math.min(1, slots.land + dt / .9);
         if (slots.b !== slots.a) slots.blend = Math.min(1, slots.blend + dt / 1.6);
         const r = site.theme.landRect();
+        gl.uniform2f(loc.fallBase, ...fallBase);
         gl.uniform4f(loc.rect, r.x, r.y, r.w, r.h);
         Object.assign(numbers, { blend: slots.blend, land: slots.land, air: scene.air, mist: scene.mist, rain: scene.rain, snow: scene.snow });
-        [['landA', slots.a], ['landB', slots.b], ['masks', masks]].forEach(([k, texture], i) => {
+        [['landA', slots.a], ['landB', slots.b], ['masks', masks], ['falls', falls]].forEach(([k, texture], i) => {
           gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, texture); gl.uniform1i(loc[k], i);
         });
         gl.uniform3fv(loc.landTint, scene.land);
