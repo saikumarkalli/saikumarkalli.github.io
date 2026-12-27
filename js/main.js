@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hero = $('hero');
+  const hero = $('hero'), view = $('view');
 
   const state = { weather: 'clear', time: 'sunset', place: null, temp: null, wind: .3, moon: moon.angle(new Date()), south: false, flash: 0, preview: false, searching: false };
   const pointer = { x: .62, y: .55, sx: .62, sy: .55, vx: 0, vy: 0, active: 0, engaged: 0 };
@@ -23,7 +23,7 @@
 
   function backdrop() {   // seen while the sky loads, and all the time without WebGL
     const [x, y] = target.sun, sun = !sky.live() && target.sunny > .5 && !target.night;
-    hero.style.background = `${sun ? `radial-gradient(circle at ${x * 100}% ${(1 - y) * 100}%, ${theme.css(target.disc)} 2rem, transparent 2.1rem),` : ''} linear-gradient(${target.sky.map(theme.css).join(',')})`;
+    view.style.background = `${sun ? `radial-gradient(circle at ${x * 100}% ${(1 - y) * 100}%, ${theme.css(target.disc)} 2rem, transparent 2.1rem),` : ''} linear-gradient(${target.sky.map(theme.css).join(',')})`;
   }
   function setScene(w, t) {
     state.weather = w; state.time = t;
@@ -108,8 +108,7 @@
 
   /* ---------- Pointer ---------- */
   function track(e) {
-    const r = hero.getBoundingClientRect();
-    pointer.x = (e.clientX - r.left) / r.width; pointer.y = 1 - (e.clientY - r.top) / r.height; pointer.engaged = 1;
+    pointer.x = e.clientX / view.clientWidth; pointer.y = 1 - e.clientY / view.clientHeight; pointer.engaged = 1;
   }
   hero.addEventListener('pointermove', track, { passive: true });
   hero.addEventListener('pointerleave', () => { pointer.engaged = 0; });
@@ -117,13 +116,20 @@
     track(e);
     if (reduced) return;
     if (state.weather === 'storm' && state.flash < .15) state.flash = 1;
-    if (state.weather === 'clear' && state.time === 'night') air.shootingStar(pointer.x * hero.clientWidth, (1 - pointer.y) * hero.clientHeight);
+    if (state.weather === 'clear' && state.time === 'night') air.shootingStar(pointer.x * view.clientWidth, (1 - pointer.y) * view.clientHeight);
   }, { passive: true });
 
   /* ---------- Fixed navigation ---------- */
   const header = document.querySelector('header'), links = [...header.querySelectorAll('nav a')];
+  const title = document.querySelector('h1');
+  let blur = 0;   // 0 at the top, 1 once the first section has arrived
   function navigation() {
     header.classList.toggle('scrolled', scrollY > 24);
+    header.classList.toggle('named', title.getBoundingClientRect().bottom < header.offsetHeight);
+    blur = Math.min(1, Math.max(0, scrollY / (innerHeight * .6)));
+    if (still) { blur = 0; view.style.opacity = 1 - .75 * Math.min(1, scrollY / (innerHeight * .6)); return; }   // slow device: fade instead
+    view.style.filter = blur ? `blur(${(blur * 16).toFixed(1)}px)` : '';
+    view.style.transform = blur ? `scale(${(1 + blur * .07).toFixed(3)})` : '';   // keeps the soft edges off screen
     const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
     let current = null;
     for (const a of links) if (document.querySelector(a.hash).getBoundingClientRect().top < innerHeight * .4) current = a;
@@ -133,8 +139,8 @@
   addEventListener('scroll', navigation, { passive: true });
   navigation();
 
-  /* ---------- Drawing loop: runs only while the sky is on screen ---------- */
-  let last = 0, raf = 0, visible = true;
+  /* ---------- Drawing loop: slower while the sky is fully blurred ---------- */
+  let last = 0, raf = 0;
 
   /* Automatic quality: measure real speed, and simplify the sky on slow devices.
      The last step is a still sky, with rain, snow and birds still moving. */
@@ -143,8 +149,11 @@
   function setLevel(next) {
     level = next; still = LEVELS[next] === 'still';
     if (still) { sky.settle(); now = structuredClone(target); }
+    document.documentElement.classList.toggle('slow', still);
+    if (still) view.style.filter = view.style.transform = '';
+    navigation();
     sky.setScale(still ? 1 : LEVELS[next]);
-    sky.resize(hero.clientWidth, hero.clientHeight); dirty = true;
+    sky.resize(view.clientWidth, view.clientHeight); dirty = true;
     try { sessionStorage.setItem('quality', next); } catch { /* measure again next time */ }
   }
   function measure(ms, gap) {
@@ -162,33 +171,34 @@
 
   function frame(ms) {
     raf = requestAnimationFrame(frame);
-    measure(ms, ms - last);
-    const dt = Math.min(.05, Math.max(0, (ms - last) / 1000)); last = ms; clock += dt;
+    if (still && scrollY > innerHeight * .3) { last = ms; return; }
+    if (blur === 1 && ms - last < 70) { since = 0; return; }
+    if (!blur) measure(ms, ms - last);
+    const dt = Math.min(.1, Math.max(0, (ms - last) / 1000)); last = ms; clock += dt;
     const slow = 1 - Math.exp(-dt * 2.2), quick = 1 - Math.exp(-dt * 9);
     for (const k of ['sunny', 'cover', 'fog', 'night', 'air', 'mist', 'rain', 'snow']) now[k] += (target[k] - now[k]) * slow;
     for (const k of ['sun', 'disc', 'ground', 'open', 'land']) now[k] = theme.mix(now[k], target[k], slow);
     for (const k of ['sky', 'cloud']) now[k] = now[k].map((c, i) => theme.mix(c, target[k][i], slow));
     const { sx, sy } = pointer;
     pointer.sx += (pointer.x - sx) * quick; pointer.sy += (pointer.y - sy) * quick;
-    if (dt) { pointer.vx = (pointer.sx - sx) * hero.clientWidth / dt; pointer.vy = (sy - pointer.sy) * hero.clientHeight / dt; }
+    if (dt) { pointer.vx = (pointer.sx - sx) * view.clientWidth / dt; pointer.vy = (sy - pointer.sy) * view.clientHeight / dt; }
     pointer.active += (pointer.engaged - pointer.active) * slow;
     state.flash *= Math.exp(-dt * 2.4);
     draw(dt);
   }
   function play() {
-    const go = visible && !document.hidden && !reduced;
+    const go = !document.hidden && !reduced;
     if (go && !raf) { last = performance.now(); since = 0; raf = requestAnimationFrame(frame); }
     if (!go && raf) { cancelAnimationFrame(raf); raf = 0; }
   }
   function resize() {
-    sky.resize(hero.clientWidth, hero.clientHeight); air.resize(hero.clientWidth, hero.clientHeight);
+    sky.resize(view.clientWidth, view.clientHeight); air.resize(view.clientWidth, view.clientHeight);
     target.sun = theme.discSpot(state.time); dirty = true;
     if (!sky.live()) backdrop();
     if (still) now.sun = target.sun;
     if (reduced) { now.sun = target.sun; draw(0); }
   }
-  new ResizeObserver(resize).observe(hero);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; play(); }).observe(hero);
+  new ResizeObserver(resize).observe(view);
   document.addEventListener('visibilitychange', play);
 
   /* ---------- Start ---------- */

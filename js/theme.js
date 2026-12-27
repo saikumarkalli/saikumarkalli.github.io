@@ -44,10 +44,10 @@
     return innerWidth < 700 ? [.855, .515] : [x, y];
   }
 
-  // Where the landscape image sits in the hero, as fractions from bottom-left.
+  // Where the landscape image sits in the view, as fractions from bottom-left.
   // Wide screens show all of it. Phones crop in on the main peak.
   function landRect() {
-    const hero = document.getElementById('hero'), W = hero.clientWidth, H = hero.clientHeight;
+    const view = document.getElementById('view'), W = view.clientWidth, H = view.clientHeight;
     const width = Math.max(W, .52 * H * 2.4), w = width / W, h = width / 2.4 / H;
     return { x: Math.min(0, Math.max(1 - w, .5 - .645 * w)), y: Math.min(0, .68 - h), w, h };
   }

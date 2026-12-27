@@ -68,6 +68,7 @@ Use a width of 1440 for quick tries, and delete `raw` afterwards.
 
 - **Slow graphics:** the page measures its speed once the landscape has loaded. Below 40 frames per second it lowers the
   sky detail, and finally draws a still sky. Rain, snow and birds keep moving. The result is kept until the tab closes.
+  While scrolling, such devices fade the sky instead of blurring it.
 - **No WebGL:** a picture from `assets/images/landscape/backup/` is shown over a plain sky, without the moon.
 - **Reduced motion:** visitors who ask their device for less motion get a still scene.
 
