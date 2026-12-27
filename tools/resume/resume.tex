@@ -1,0 +1,101 @@
+% Public resume for the website: domains instead of project names, no client name, no phone number.
+\documentclass[a4paper,10pt]{article}
+\usepackage{parskip}
+\usepackage{xcolor}
+\usepackage[scale=0.9]{geometry}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\definecolor{linkcolour}{rgb}{0,0.2,0.6}
+\hypersetup{
+  colorlinks=true, urlcolor=linkcolour, linkcolor=linkcolour,
+  pdftitle={Sai Kumar Kalli - Full Stack .NET and Azure Engineer}, pdfauthor={Sai Kumar Kalli}
+}
+
+\titleformat{\section}{\large\scshape\raggedright}{}{0em}{}[\titlerule]
+\titlespacing{\section}{0pt}{10pt}{8pt}
+
+% \job{company}{place and dates}{role}
+\newcommand{\job}[3]{\textbf{#1}\hfill #2\\\textit{#3}\par}
+\newenvironment{domain}[2]
+{{\small\textbf{#1}\hfill #2}\par\vspace{-2pt}\begin{itemize}[leftmargin=1em,itemsep=2.2pt,topsep=0pt,parsep=0pt,label=--]}
+{\end{itemize}\vspace{4pt}}
+\newcommand{\skill}[2]{#1 & #2 \\}
+\setlength{\extrarowheight}{1pt}
+
+\begin{document}
+\pagestyle{empty}
+
+\begin{center}
+{\Huge Sai Kumar Kalli}\\[8pt]
+\href{https://github.com/saikumarkalli}{github.com/saikumarkalli} \ $|$ \
+\href{https://linkedin.com/in/saikumarkalli}{linkedin.com/in/saikumarkalli} \ $|$ \
+\href{mailto:kallileelasaikumar@gmail.com}{kallileelasaikumar@gmail.com}
+\end{center}
+
+\section{Summary}
+.NET Full Stack Developer with \textbf{5+ years of experience} building scalable applications using .NET Core, C\#, ASP.NET and Angular. Strong expertise in RESTful API design, microservices architecture and SQL Server. Experienced in developing cloud-native solutions on Azure and delivering high-performance applications in Agile teams.
+
+\section{Skills}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\skill{Backend \& Frameworks}{.NET Core, C\#, ASP.NET Web Forms, WebJobs, RESTful API design and development, Azure AD / Entra ID, JWT authentication, Managed Identity}
+\skill{Cloud (Azure)}{App Services, Functions, Service Bus, Blob Storage, Key Vault, Azure Monitor, KQL, Log Analytics, Application Insights, CI/CD pipelines (Azure DevOps), Redis Cache}
+\skill{Database \& Data}{SQL Server (stored procedures, views, triggers), Entity Framework Core, ADO.NET, Azure Cosmos DB, LINQ}
+\skill{Architecture \& Design}{Microservices, Clean Architecture, design patterns (Repository, CQRS, Mediator with MediatR, Dependency Injection, Factory)}
+\skill{Frontend}{Angular (component-based architecture, REST API integration), TypeScript, HTML5, CSS3, Bootstrap}
+\skill{Testing \& Quality}{Unit testing (NUnit, xUnit), integration testing, TDD, mocking (Moq), SonarQube, Contrast}
+\skill{Practices \& Tools}{Git, Agile/Scrum, GitHub Copilot, Claude Code, API Management, NuGet, Swagger, Postman, UML, structured logging, feature flags, technical documentation, JSON/XML}
+\end{tabularx}
+
+\section{Professional Experience}
+
+\job{Ascendion Engineering Pvt. Ltd.}{Hyderabad, India | Apr 2024 -- Present}{Software Engineer}
+\begin{domain}{Domain: FinTech}{Apr 2024 -- Present}
+\item Full stack development of a cloud-native platform for the finance domain using \textbf{.NET Core}, \textbf{C\#}, \textbf{Angular} and \textbf{Azure} services.
+\item Owned the end-to-end development lifecycle, including requirement analysis, design, development, testing and deployment.
+\item Used \textbf{Azure App Services}, \textbf{Azure Functions}, \textbf{Azure Blob Storage} and \textbf{Azure Key Vault} to build scalable and secure cloud applications.
+\item Used ADO.NET, Entity Framework and LINQ for efficient database interactions with \textbf{SQL Server} and \textbf{Azure Cosmos DB}.
+\item Resolved critical production issues through root cause analysis, improving system stability and reducing downtime.
+\item Designed and optimized system components for scalability, performance and maintainability in a microservices architecture.
+\item Increased code coverage by adding unit tests with \textbf{NUnit} and \textbf{xUnit}, using \textbf{Moq} for mocking dependencies.
+\item Validated APIs using Swagger and Azure API Management to ensure correctness and contract consistency.
+\item Used \textbf{AI tools} such as \textbf{GitHub Copilot} to boost productivity and code quality.
+\item Took part in Agile ceremonies including sprint planning, backlog grooming and retrospectives.
+\end{domain}
+
+\job{People Tech Group Inc.}{Hyderabad, India | Aug 2021 -- Mar 2024}{Associate Software Engineer}
+\begin{domain}{Domain: Healthcare}{Oct 2022 -- Mar 2024}
+\item Built scalable backend services using \textbf{.NET Core}, handling high-volume requests with optimized performance.
+\item Developed and tested REST APIs supporting scheduling, availability management and compliance workflows.
+\item Worked on real-time features using \textbf{SignalR} to support live updates and notifications.
+\item Integrated \textbf{Azure Service Bus} for asynchronous processing and background task execution.
+\item Built responsive user interfaces with Angular, \textbf{TypeScript}, \textbf{HTML5}, \textbf{CSS3} and \textbf{Bootstrap}.
+\item Used \textbf{Redis Cache} to improve application performance and reduce database load.
+\item Integrated CI/CD pipelines using Azure DevOps and ensured code quality using SonarQube.
+\item Troubleshot and optimized database performance using SQL Server query tuning and indexing strategies.
+\item Used Azure Cloud Services and Application Insights for monitoring and diagnostics.
+\end{domain}
+
+\begin{domain}{Domain: Government}{Nov 2021 -- Sep 2022}
+\item Developed application modules using \textbf{ASP.NET Web Forms} for government workflows.
+\item Built data entry forms, reporting dashboards and user management features.
+\item Implemented backend APIs using \textbf{.NET Web API} to support data exchange between modules.
+\item Worked extensively with \textbf{SQL Server} to write queries, stored procedures and reports.
+\item Implemented authentication and authorization using JWT and Azure AD.
+\item Used Git for version control, including pull requests, code reviews, branching and merging strategies.
+\end{domain}
+
+\job{Wealus Technology}{Hyderabad, India | Mar 2021 -- Aug 2021}{Intern}
+\begin{itemize}[leftmargin=1em,itemsep=2.2pt,topsep=0pt,parsep=0pt,label=--]
+\item Assisted in backend development tasks using \textbf{C\#} and \textbf{.NET Framework}.
+\item Worked with \textbf{SQL Server} to write basic queries and support data-related tasks.
+\item Fixed bugs and implemented small enhancements under the guidance of senior developers.
+\item Gained hands-on experience with Git-based version control and collaborative development workflows.
+\end{itemize}
+
+\section{Education}
+Bachelor of Technology in Computer Science \& Engineering, \textbf{Chirala Engineering College}\hfill 2016 -- 2020
+
+\end{document}

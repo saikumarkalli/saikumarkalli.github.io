@@ -30,13 +30,15 @@ js/
 assets/
   resume.pdf          Keep this name; the page links to it
   images/  fonts/
+tools/resume/         LaTeX source of the public resume
 tools/landscape/      Makes the landscape images (not used by the page)
 ```
 
 ## Common changes
 
 - **Text:** edit `index.html`.
-- **Resume:** replace `assets/resume.pdf`.
+- **Resume:** edit `tools/resume/resume.tex`, build it with any LaTeX program (for example `tectonic resume.tex`), and
+  copy the PDF to `assets/resume.pdf`. Leave out client names, project names and phone number, because it is public.
 - **Colours of a sky:** edit `TIMES` and `WEATHER` in `js/theme.js`.
 
 ## Preview any sky
